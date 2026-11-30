@@ -185,7 +185,7 @@ fn procedure_with_in_and_out_parameters(
     ])?;
 
     let mut prepared_stmt = connection.prepare("call TEST_INPUT_AND_OUTPUT_PARS(?,?,?)")?;
-    prepared_stmt.add_batch(&(42, chrono::Local::now()))?;
+    prepared_stmt.add_batch(&(42, jiff::Timestamp::now()))?;
 
     let mut response = prepared_stmt.execute_batch()?;
     response.get_success()?;

@@ -59,12 +59,14 @@ pub use hdbconnect_impl::ConnectionConfiguration;
 /// Holdability of cursors in the database.
 pub use hdbconnect_impl::CursorHoldability;
 
+#[cfg(feature = "time")]
+pub use hdbconnect_impl::time;
 pub use hdbconnect_impl::{
     ConnectParams, ConnectParamsBuilder, DeserializationError, ExecutionResult, FieldMetadata,
     HdbError, HdbResult, HdbValue, IntoConnectParams, IntoConnectParamsBuilder, OutputParameters,
     ParameterBinding, ParameterDescriptor, ParameterDescriptors, ParameterDirection,
     ResultSetMetadata, Row, SerializationError, ServerCerts, ServerError, ServerUsage, Severity,
-    ToHana, TypeId, time, url,
+    ToHana, TypeId, url,
 };
 
 pub use hdbconnect_impl::sync::{

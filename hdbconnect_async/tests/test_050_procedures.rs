@@ -208,7 +208,7 @@ async fn procedure_with_in_and_out_parameters(
     let mut prepared_stmt = connection
         .prepare("call TEST_INPUT_AND_OUTPUT_PARS(?,?,?)")
         .await?;
-    prepared_stmt.add_batch(&(42, chrono::Local::now()))?;
+    prepared_stmt.add_batch(&(42, jiff::Timestamp::now()))?;
 
     let mut response = prepared_stmt.execute_batch().await?;
     response.get_success()?;

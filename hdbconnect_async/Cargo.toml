@@ -11,7 +11,7 @@ documentation = "https://docs.rs/hdbconnect_async/"
 keywords = ["asynchronous", "relational", "database", "driver", "HANA"]
 categories.workspace = true
 include = ["src/**/*", "LICENSE-*", "README.md", "CHANGELOG.md"]
-rust-version = "1.88.0"
+rust-version = "1.95.0"
 
 [lib]
 doctest = false
@@ -27,9 +27,9 @@ rustdoc-args = ["--cfg", "docsrs"]
 [features]
 default = []
 bb8_pool = ["async-trait", "bb8", "log", "tokio"]
-rocket_pool = ["rocket_db_pools", "rocket"]
 dist_tx = ["hdbconnect_impl/dist_tx_async"]
-
+rocket_pool = ["rocket_db_pools", "rocket"]
+time = ["hdbconnect_impl/time"]
 
 [dependencies]
 hdbconnect_impl = { workspace = true, features = ["async"] }
@@ -37,34 +37,28 @@ hdbconnect_impl = { workspace = true, features = ["async"] }
 async-trait = { version = "0.1", optional = true }
 bb8 = { version = "0.9", optional = true }
 log = { version = "0.4", optional = true }
-rocket_db_pools = { version = "0.2", optional = true }
+rocket_db_pools = { version = "0.3", optional = true }
 rocket = { version = "0.5.0", optional = true }
 tokio = { version = "1.23", features = ["rt"], optional = true }
 
 [dev-dependencies]
-rustls = { workspace = true, features = ["ring"] }
-
 bigdecimal = { version = "0.4", features = ["serde"] }
 cesu8 = "1.1"
-chrono = { version = "0.4", features = ["serde"] }
 # dist_tx = { features = ["async"], path = "../../dist_tx" }
 dist_tx = { version = "0.5", features = ["async"] }
-flexi_logger = "0.31"
+flexi_logger = "0.32"
+jiff = { version = "1.0", features = ["serde"] }
 log = "0.4"
 num = "0.4"
-num-bigint = "0.4.0"
+num-bigint = "0.4.8"
+rustls = { workspace = true }
 rand = "0.10"
 serde = { version = "1.0", features = ["derive"] }
 serde_bytes = "0.11"
 serde_json = "1.0"
 sha2 = "0.11"
-time = { version = "0.3", features = [
-    "formatting",
-    "macros",
-    "parsing",
-    "serde",
-] }
-tokio = { version = "1.23", features = [
+time = "0.3"
+tokio = { version = "1", features = [
     "io-util",
     "sync",
     "rt",

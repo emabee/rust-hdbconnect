@@ -2,9 +2,9 @@ extern crate serde;
 
 mod test_utils;
 
-use chrono::NaiveDate;
 use flexi_logger::LoggerHandle;
 use hdbconnect_async::{Connection, HdbResult};
+use jiff::civil::Date;
 
 // From wikipedia:
 //
@@ -93,17 +93,9 @@ async fn write1_read2(
     let mut prepared_statement1 = connection1
         .prepare("insert into TEST_TRANSACTIONS (strng,nmbr,dt) values(?,?,?)")
         .await?;
-    prepared_statement1.add_batch(&("who", 4000, NaiveDate::from_ymd_opt(1903, 1, 1).unwrap()))?;
-    prepared_statement1.add_batch(&(
-        "added",
-        50_000,
-        NaiveDate::from_ymd_opt(1903, 1, 1).unwrap(),
-    ))?;
-    prepared_statement1.add_batch(&(
-        "this?",
-        600_000,
-        NaiveDate::from_ymd_opt(1903, 1, 1).unwrap(),
-    ))?;
+    prepared_statement1.add_batch(&("who", 4000, Date::new(1903, 1, 1).unwrap()))?;
+    prepared_statement1.add_batch(&("added", 50_000, Date::new(1903, 1, 1).unwrap()))?;
+    prepared_statement1.add_batch(&("this?", 600_000, Date::new(1903, 1, 1).unwrap()))?;
     prepared_statement1.execute_batch().await?;
 
     // read the new lines from connection1
@@ -117,17 +109,9 @@ async fn write1_read2(
     assert_eq!(get_checksum(connection1).await, 321);
 
     // add and read the new lines from connection1
-    prepared_statement1.add_batch(&("who", 4000, NaiveDate::from_ymd_opt(1903, 1, 1).unwrap()))?;
-    prepared_statement1.add_batch(&(
-        "added",
-        50_000,
-        NaiveDate::from_ymd_opt(1903, 1, 1).unwrap(),
-    ))?;
-    prepared_statement1.add_batch(&(
-        "this?",
-        600_000,
-        NaiveDate::from_ymd_opt(1903, 1, 1).unwrap(),
-    ))?;
+    prepared_statement1.add_batch(&("who", 4000, Date::new(1903, 1, 1).unwrap()))?;
+    prepared_statement1.add_batch(&("added", 50_000, Date::new(1903, 1, 1).unwrap()))?;
+    prepared_statement1.add_batch(&("this?", 600_000, Date::new(1903, 1, 1).unwrap()))?;
     prepared_statement1.execute_batch().await?;
     assert_eq!(get_checksum(connection1).await, 654_321);
 
