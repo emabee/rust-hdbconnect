@@ -2,9 +2,9 @@ extern crate serde;
 
 mod test_utils;
 
-use chrono::NaiveDate;
 use flexi_logger::LoggerHandle;
 use hdbconnect::{Connection, HdbResult};
+use jiff::civil::Date;
 use log::{debug, info, trace};
 
 #[test] // cargo test --test test_024_daydate
@@ -23,15 +23,15 @@ pub fn test_024_daydate() -> HdbResult<()> {
 // - during deserialization (result)
 #[allow(clippy::cognitive_complexity)]
 fn test_daydate(_loghandle: &mut LoggerHandle, connection: &Connection) -> HdbResult<()> {
-    info!("verify that NaiveDate values match the expected string representation");
+    info!("verify that jiff:civil::Date values match the expected string representation");
 
     debug!("prepare the test data");
-    let naive_time_values: Vec<NaiveDate> = vec![
-        NaiveDate::from_ymd_opt(1, 1, 1).unwrap(),
-        NaiveDate::from_ymd_opt(1, 1, 2).unwrap(),
-        NaiveDate::from_ymd_opt(2012, 2, 2).unwrap(),
-        NaiveDate::from_ymd_opt(2013, 3, 3).unwrap(),
-        NaiveDate::from_ymd_opt(2014, 4, 4).unwrap(),
+    let naive_time_values: Vec<Date> = vec![
+        Date::new(1, 1, 1).unwrap(),
+        Date::new(1, 1, 2).unwrap(),
+        Date::new(2012, 2, 2).unwrap(),
+        Date::new(2013, 3, 3).unwrap(),
+        Date::new(2014, 4, 4).unwrap(),
     ];
     let string_values = [
         "0001-01-01",
@@ -42,7 +42,7 @@ fn test_daydate(_loghandle: &mut LoggerHandle, connection: &Connection) -> HdbRe
     ];
     for i in 0..5 {
         assert_eq!(
-            naive_time_values[i].format("%Y-%m-%d").to_string(),
+            naive_time_values[i].strftime("%Y-%m-%d").to_string(),
             string_values[i]
         );
     }
@@ -62,12 +62,12 @@ fn test_daydate(_loghandle: &mut LoggerHandle, connection: &Connection) -> HdbRe
     ])?;
 
     {
-        info!("test the conversion NaiveDate -> DB");
+        info!("test the conversion Date -> DB");
         trace!("calling prepare()");
         let mut prep_stmt = connection
             .prepare("select sum(number) from TEST_DAYDATE where mydate = ? or mydate = ?")?;
 
-        // Enforce that NaiveDate values are converted in the client (with serde) to the DB type:
+        // Enforce that Date values are converted in the client (with serde) to the DB type:
         trace!("calling add_batch()");
         prep_stmt.add_batch(&(naive_time_values[2], naive_time_values[3]))?;
         trace!("calling execute_batch()");
@@ -78,11 +78,11 @@ fn test_daydate(_loghandle: &mut LoggerHandle, connection: &Connection) -> HdbRe
     }
 
     {
-        info!("test the conversion DB -> NaiveDate");
+        info!("test the conversion DB -> Date");
         let s = "select mydate from TEST_DAYDATE order by number asc";
         let rs = connection.query(s)?;
         trace!("rs = {rs:?}");
-        let times: Vec<NaiveDate> = rs.try_into()?;
+        let times: Vec<Date> = rs.try_into()?;
         trace!("times = {times:?}");
         for (time, ntv) in times.iter().zip(naive_time_values.iter()) {
             debug!("{time}, {ntv}");
@@ -96,7 +96,7 @@ fn test_daydate(_loghandle: &mut LoggerHandle, connection: &Connection) -> HdbRe
         trace!("rows_affected = {rows_affected}");
         assert_eq!(rows_affected, 1);
 
-        let dates: Vec<NaiveDate> = connection
+        let dates: Vec<Date> = connection
             .query("select mydate from TEST_DAYDATE where number = 77 or number = 13")?
             .try_into()?;
         trace!("query sent");
@@ -114,7 +114,7 @@ fn test_daydate(_loghandle: &mut LoggerHandle, connection: &Connection) -> HdbRe
         trace!("rows_affected = {rows_affected}");
         assert_eq!(rows_affected, 1);
 
-        let date: Option<NaiveDate> = connection
+        let date: Option<Date> = connection
             .query("select mydate from TEST_DAYDATE where number = 2350")?
             .try_into()?;
         trace!("query sent");

@@ -2,9 +2,12 @@ extern crate serde;
 
 mod test_utils;
 
-use chrono::{DateTime, NaiveDate, NaiveDateTime, TimeZone, Utc};
 use flexi_logger::LoggerHandle;
-use hdbconnect_async::{Connection, HdbResult};
+use hdbconnect_async::{Connection, HdbResult, ToHana};
+use jiff::{
+    civil::{Date, DateTime},
+    tz::TimeZone,
+};
 use log::{debug, info, trace};
 
 #[tokio::test]
@@ -22,30 +25,15 @@ async fn test_028_timestamp() -> HdbResult<()> {
 // - during serialization (input to prepared_statements)
 // - during deserialization (result)
 async fn test_timestamp(_log_handle: &mut LoggerHandle, connection: &Connection) -> HdbResult<u32> {
-    info!("verify that NaiveDateTime values match the expected string representation");
+    info!("verify that DateTime values match the expected string representation");
 
     debug!("prepare the test data");
-    let naive_datetime_values: Vec<NaiveDateTime> = vec![
-        NaiveDate::from_ymd_opt(1, 1, 1)
-            .unwrap()
-            .and_hms_nano_opt(0, 0, 0, 0)
-            .unwrap(),
-        NaiveDate::from_ymd_opt(1, 1, 1)
-            .unwrap()
-            .and_hms_nano_opt(0, 0, 0, 100)
-            .unwrap(),
-        NaiveDate::from_ymd_opt(2012, 2, 2)
-            .unwrap()
-            .and_hms_nano_opt(2, 2, 2, 200_000_000)
-            .unwrap(),
-        NaiveDate::from_ymd_opt(2013, 3, 3)
-            .unwrap()
-            .and_hms_nano_opt(3, 3, 3, 300_000_000)
-            .unwrap(),
-        NaiveDate::from_ymd_opt(2014, 4, 4)
-            .unwrap()
-            .and_hms_nano_opt(4, 4, 4, 400_000_000)
-            .unwrap(),
+    let datetime_values: Vec<DateTime> = vec![
+        Date::new(1, 1, 1).unwrap().at(0, 0, 0, 0),
+        Date::new(1, 1, 1).unwrap().at(0, 0, 0, 100),
+        Date::new(2012, 2, 2).unwrap().at(2, 2, 2, 200_000_000),
+        Date::new(2013, 3, 3).unwrap().at(3, 3, 3, 300_000_000),
+        Date::new(2014, 4, 4).unwrap().at(4, 4, 4, 400_000_000),
     ];
     let string_values = [
         "0001-01-01 00:00:00.000000000",
@@ -56,8 +44,8 @@ async fn test_timestamp(_log_handle: &mut LoggerHandle, connection: &Connection)
     ];
     for i in 0..5 {
         assert_eq!(
-            naive_datetime_values[i]
-                .format("%Y-%m-%d %H:%M:%S.%f")
+            datetime_values[i]
+                .strftime("%Y-%m-%d %H:%M:%S.%9f")
                 .to_string(),
             string_values[i]
         );
@@ -82,22 +70,22 @@ async fn test_timestamp(_log_handle: &mut LoggerHandle, connection: &Connection)
         .await?;
 
     {
-        info!("test the conversion NaiveDateTime -> DB");
+        info!("test the conversion DateTime -> DB");
         let mut prep_stmt = connection
             .prepare("select sum(number) from TEST_TIMESTAMP where mydate = ? or mydate = ?")
             .await?;
-        // Enforce that NaiveDateTime values are converted in the client (with serde) to the DB type:
-        prep_stmt.add_batch(&(naive_datetime_values[2], naive_datetime_values[3]))?;
+        // Enforce that DateTime values are converted in the client (with serde) to the DB type:
+        prep_stmt.add_batch(&(datetime_values[2], datetime_values[3]))?;
         let response = prep_stmt.execute_batch().await?;
         let typed_result: i32 = response.into_result_set()?.try_into().await?;
         assert_eq!(typed_result, 31);
 
         info!("test the conversion DateTime<Utc> -> DB");
-        let utc2: DateTime<Utc> = Utc.from_utc_datetime(&naive_datetime_values[2]);
-        let utc3: DateTime<Utc> = Utc.from_utc_datetime(&naive_datetime_values[3]);
+        let utc2 = datetime_values[2].to_zoned_datetime(TimeZone::UTC).unwrap();
+        let utc3 = datetime_values[3].to_zoned_datetime(TimeZone::UTC).unwrap();
 
         // Enforce that UTC timestamps values are converted here in the client to the DB type:
-        prep_stmt.add_batch(&(utc2, utc3))?;
+        prep_stmt.add_batch(&(utc2.to_hana(), utc3.to_hana()))?;
         let typed_result: i32 = prep_stmt
             .execute_batch()
             .await?
@@ -108,11 +96,11 @@ async fn test_timestamp(_log_handle: &mut LoggerHandle, connection: &Connection)
     }
 
     {
-        info!("test the conversion DB -> NaiveDateTime");
+        info!("test the conversion DB -> DateTime");
         let s = "select mydate from TEST_TIMESTAMP order by number asc";
         let rs = connection.query(s).await?;
-        let dates: Vec<NaiveDateTime> = rs.try_into().await?;
-        for (date, tvd) in dates.iter().zip(naive_datetime_values.iter()) {
+        let dates: Vec<DateTime> = rs.try_into().await?;
+        for (date, tvd) in dates.iter().zip(datetime_values.iter()) {
             assert_eq!(date, tvd);
         }
     }
@@ -121,14 +109,14 @@ async fn test_timestamp(_log_handle: &mut LoggerHandle, connection: &Connection)
         info!("prove that '' is the same as '0001-01-01 00:00:00.000000000'");
         let rows_affected = connection.dml(&insert_stmt(77, "")).await?;
         assert_eq!(rows_affected, 1);
-        let dates: Vec<NaiveDateTime> = connection
+        let dates: Vec<DateTime> = connection
             .query("select mydate from TEST_TIMESTAMP where number = 77 or number = 13")
             .await?
             .try_into()
             .await?;
         assert_eq!(dates.len(), 2);
         for date in dates {
-            assert_eq!(date, naive_datetime_values[0]);
+            assert_eq!(date, datetime_values[0]);
         }
     }
 
@@ -140,7 +128,7 @@ async fn test_timestamp(_log_handle: &mut LoggerHandle, connection: &Connection)
         trace!("rows_affected = {rows_affected}");
         assert_eq!(rows_affected, 1);
 
-        let date: Option<NaiveDateTime> = connection
+        let date: Option<DateTime> = connection
             .query("select mydate from TEST_TIMESTAMP where number = 2350")
             .await?
             .try_into()

@@ -1,3 +1,6 @@
+use jiff::{Timestamp, ZonedDateTime, tz::TimeZone};
+use std::time::Duration;
+
 // docu is written at re-exports of frontend crates (hdbconnect/lib.rs, hdbconnect_async/lib.rs)
 #[derive(Debug, Clone)]
 pub struct ConnectionStatistics {
@@ -10,15 +13,15 @@ pub struct ConnectionStatistics {
     compressed_replies_uncompressed_size: u64,
     compressed_replies_count: u32,
     shrinked_oversized_buffer_count: u32,
-    created_at: time::OffsetDateTime,
-    last_reset_at: time::OffsetDateTime,
-    wait_time: std::time::Duration,
+    created_at: ZonedDateTime,
+    last_reset_at: ZonedDateTime,
+    wait_time: Duration,
 }
 impl Default for ConnectionStatistics {
     fn default() -> Self {
-        let timestamp = time::OffsetDateTime::now_utc();
+        let timestamp = Timestamp::now().to_zoned_datetime(TimeZone::UTC);
         Self {
-            created_at: timestamp,
+            created_at: timestamp.clone(),
             last_reset_at: timestamp,
             sequence_number: 0,
             reset_base: 0,
@@ -39,8 +42,8 @@ impl ConnectionStatistics {
     }
     pub(crate) fn reset(&mut self) {
         *self = Self {
-            created_at: self.created_at,
-            last_reset_at: time::OffsetDateTime::now_utc(),
+            created_at: self.created_at.clone(),
+            last_reset_at: Timestamp::now().to_zoned_datetime(TimeZone::UTC),
             ..Default::default()
         };
     }

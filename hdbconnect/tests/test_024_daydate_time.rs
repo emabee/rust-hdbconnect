@@ -1,3 +1,4 @@
+#![cfg(feature = "time")]
 extern crate serde;
 
 mod test_utils;

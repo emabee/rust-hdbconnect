@@ -1,6 +1,17 @@
 # Changelog
 
-## [0.33.0]
+## [0.34.0-unpublished] XXXXXX
+
+The HANA-specific types for representing time and date are hard to use in normal rust code, so we
+provided so far easy transition from and to respective types from the popular crates
+`chrono` and `time`.
+Since the `chrono` crate was recently marked as unmaintained, we
+
+- removed the support for `chrono`,
+- added support for `jiff`,
+- and moved the support for the `time` crate into an optional feature called `time`.
+
+## [0.33.0] 2026-10-02
 
 Bugfix for #60
 

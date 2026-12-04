@@ -2,9 +2,9 @@ extern crate serde;
 
 mod test_utils;
 
-use chrono::NaiveDateTime;
 use flexi_logger::LoggerHandle;
 use hdbconnect::{Connection, HdbResult};
+use jiff::civil::DateTime;
 use log::info;
 use serde::Deserialize;
 
@@ -56,7 +56,7 @@ fn deser_option_into_option(
     ];
     connection.multiple_statements(stmts)?;
 
-    type TestStruct = TS<Option<String>, Option<i32>, Option<NaiveDateTime>>;
+    type TestStruct = TS<Option<String>, Option<i32>, Option<DateTime>>;
 
     let result_set = connection.query("select * from TEST_DESER_OPT_OPT")?;
     let typed_result: Vec<TestStruct> = result_set.try_into()?;
@@ -80,7 +80,7 @@ fn deser_plain_into_plain(
     ];
     connection.multiple_statements(stmts)?;
 
-    type TestStruct = TS<String, i32, NaiveDateTime>;
+    type TestStruct = TS<String, i32, DateTime>;
 
     let result_set = connection.query("select * from TEST_DESER_PLAIN_PLAIN")?;
     let typed_result: Vec<TestStruct> = result_set.try_into()?;
@@ -104,7 +104,7 @@ fn deser_plain_into_option(
     ];
     connection.multiple_statements(stmts)?;
 
-    type TestStruct = TS<Option<String>, Option<i32>, Option<NaiveDateTime>>;
+    type TestStruct = TS<Option<String>, Option<i32>, Option<DateTime>>;
 
     let result_set = connection.query("select * from TEST_DESER_PLAIN_OPT")?;
     let typed_result: Vec<TestStruct> = result_set.try_into()?;
@@ -128,7 +128,7 @@ fn deser_option_into_plain(
     ];
     connection.multiple_statements(stmts)?;
 
-    type TestStruct = TS<String, i32, NaiveDateTime>;
+    type TestStruct = TS<String, i32, DateTime>;
 
     // first part: no null values, this must work
     let stmts = vec![
@@ -173,7 +173,7 @@ fn deser_singleline_into_struct(
     ];
     connection.multiple_statements(stmts)?;
 
-    type TestStruct = TS<Option<String>, Option<i32>, Option<NaiveDateTime>>;
+    type TestStruct = TS<Option<String>, Option<i32>, Option<DateTime>>;
 
     // single line works
     let result_set = connection.query("select * from TEST_DESER_SINGLE_LINE where F2_I = 17")?;

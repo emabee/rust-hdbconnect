@@ -1,3 +1,4 @@
+#![cfg(feature = "time")]
 #[macro_use]
 extern crate serde;
 

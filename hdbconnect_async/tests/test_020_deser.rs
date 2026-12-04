@@ -2,9 +2,9 @@ extern crate serde;
 
 mod test_utils;
 
-use chrono::NaiveDateTime;
 use flexi_logger::LoggerHandle;
 use hdbconnect_async::{Connection, HdbResult};
+use jiff::civil::DateTime;
 use log::info;
 use serde::Deserialize;
 
@@ -58,7 +58,7 @@ async fn deser_option_into_option(
     ];
     connection.multiple_statements(stmts).await?;
 
-    type TestStruct = TS<Option<String>, Option<i32>, Option<NaiveDateTime>>;
+    type TestStruct = TS<Option<String>, Option<i32>, Option<DateTime>>;
 
     let result_set = connection.query("select * from TEST_DESER_OPT_OPT").await?;
     let typed_result: Vec<TestStruct> = result_set.try_into().await?;
@@ -84,7 +84,7 @@ async fn deser_plain_into_plain(
     ];
     connection.multiple_statements(stmts).await?;
 
-    type TestStruct = TS<String, i32, NaiveDateTime>;
+    type TestStruct = TS<String, i32, DateTime>;
 
     let result_set = connection
         .query("select * from TEST_DESER_PLAIN_PLAIN")
@@ -112,7 +112,7 @@ async fn deser_plain_into_option(
     ];
     connection.multiple_statements(stmts).await?;
 
-    type TestStruct = TS<Option<String>, Option<i32>, Option<NaiveDateTime>>;
+    type TestStruct = TS<Option<String>, Option<i32>, Option<DateTime>>;
 
     let result_set = connection
         .query("select * from TEST_DESER_PLAIN_OPT")
@@ -140,7 +140,7 @@ async fn deser_option_into_plain(
     ];
     connection.multiple_statements(stmts).await?;
 
-    type TestStruct = TS<String, i32, NaiveDateTime>;
+    type TestStruct = TS<String, i32, DateTime>;
 
     // first part: no null values, this must work
     let stmts = vec![
@@ -190,7 +190,7 @@ async fn deser_singleline_into_struct(
     ];
     connection.multiple_statements(stmts).await?;
 
-    type TestStruct = TS<Option<String>, Option<i32>, Option<NaiveDateTime>>;
+    type TestStruct = TS<Option<String>, Option<i32>, Option<DateTime>>;
 
     // single line works
     let result_set = connection

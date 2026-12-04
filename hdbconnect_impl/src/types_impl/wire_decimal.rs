@@ -1,7 +1,7 @@
 use crate::{HdbResult, HdbValue, impl_err};
-use bigdecimal::{BigDecimal, Zero};
+use bigdecimal::{BigDecimal, Zero, num_bigint::Sign};
 use byteorder::{ByteOrder, LittleEndian};
-use num_bigint::{BigInt, Sign};
+use num_bigint::BigInt;
 use serde_db::ser::SerializationError;
 
 // The old "wire decimal" is an transport representation of HANA's DECIMAL type which

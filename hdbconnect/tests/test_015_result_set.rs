@@ -2,9 +2,9 @@ extern crate serde;
 
 mod test_utils;
 
-use chrono::NaiveDateTime;
 use flexi_logger::LoggerHandle;
 use hdbconnect::{Connection, HdbResult};
+use jiff::civil::DateTime;
 use log::{debug, info};
 use serde::Deserialize;
 
@@ -52,7 +52,7 @@ fn evaluate_result_set(_log_handle: &mut LoggerHandle, connection: &Connection) 
         #[serde(rename = "F3_I")]
         f3: i32,
         #[serde(rename = "F4_DT")]
-        f4: NaiveDateTime,
+        f4: DateTime,
     }
 
     let query_str = "select * from TEST_RESULTSET";
@@ -78,7 +78,7 @@ fn evaluate_result_set(_log_handle: &mut LoggerHandle, connection: &Connection) 
         let f1: String = row.next_try_into()?;
         let f2: Option<i32> = row.next_try_into()?;
         let f3: i32 = row.next_try_into()?;
-        let f4: NaiveDateTime = row.next_try_into()?;
+        let f4: DateTime = row.next_try_into()?;
         debug!("From {tablename}, got line {f1}, {f2:?}, {f3}, {f4}",);
     }
 
@@ -90,7 +90,7 @@ fn evaluate_result_set(_log_handle: &mut LoggerHandle, connection: &Connection) 
 
     info!("Loop over rows, convert row into tuple (avoid defining a struct)");
     for row in connection.query(query_str)? {
-        let (one, two, three, four): (String, Option<i32>, i32, NaiveDateTime) = row?.try_into()?;
+        let (one, two, three, four): (String, Option<i32>, i32, DateTime) = row?.try_into()?;
         debug!("Got tuple with {one}, {two:?}, {three}, {four}");
     }
 

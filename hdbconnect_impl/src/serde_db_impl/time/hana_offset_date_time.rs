@@ -1,3 +1,5 @@
+use std::str::FromStr;
+
 use super::hana_primitive_date_time::HanaPrimitiveDateTimeVisitor;
 use crate::ToHana;
 use serde::ser::Error as _;
@@ -62,6 +64,21 @@ impl<'de> serde::de::Deserialize<'de> for HanaOffsetDateTime {
     }
 }
 
+impl FromStr for HanaOffsetDateTime {
+    type Err = time::error::Parse;
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        // subsecond is optional
+        const DATE_T_TIME: &[FormatItem<'static>] =
+            format_description!("[year]-[month]-[day]T[hour]:[minute]:[second]Z");
+        const DATE_T_TIME_SUB: &[FormatItem<'static>] =
+            format_description!("[year]-[month]-[day]T[hour]:[minute]:[second].[subsecond]Z");
+
+        OffsetDateTime::parse(s, &DATE_T_TIME_SUB)
+            .or_else(|_| OffsetDateTime::parse(s, &DATE_T_TIME))
+            .map(HanaOffsetDateTime)
+    }
+}
+
 struct HanaOffsetDateTimeVisitor;
 impl serde::de::Visitor<'_> for HanaOffsetDateTimeVisitor {
     type Value = HanaOffsetDateTime;
@@ -74,10 +91,7 @@ impl serde::de::Visitor<'_> for HanaOffsetDateTimeVisitor {
     where
         E: serde::de::Error,
     {
-        Ok(HanaOffsetDateTime(
-            OffsetDateTime::now_utc()
-                .replace_date_time(HanaPrimitiveDateTimeVisitor.visit_str(value)?.into_inner()),
-        ))
+        HanaOffsetDateTime::from_str(value).map_err(E::custom)
     }
 }
 

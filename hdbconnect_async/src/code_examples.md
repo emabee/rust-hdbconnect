@@ -221,7 +221,7 @@ for mut row in result_set.into_rows().await? {
 # #[allow(unused_variables)]
     let f3: i32 = row.next_try_into()?;
 # #[allow(unused_variables)]
-    let f4: chrono::NaiveDateTime = row.next_try_into()?;
+    let f4: jiff::civil::DateTime = row.next_try_into()?;
 }
 # Ok(())
 # }

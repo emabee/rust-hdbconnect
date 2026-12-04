@@ -34,6 +34,8 @@ pub mod a_sync;
 #[cfg(feature = "sync")]
 pub mod sync;
 
+#[cfg(feature = "time")]
+pub use crate::serde_db_impl::time;
 pub use crate::{
     base::{HdbError, HdbResult, Row, Rows},
     conn::{
@@ -46,7 +48,7 @@ pub use crate::{
         ParameterBinding, ParameterDescriptor, ParameterDescriptors, ParameterDirection,
         ResultSetMetadata, ServerError, Severity, TypeId,
     },
-    serde_db_impl::{ToHana, time},
+    serde_db_impl::{ToHana, jiff},
 };
 
 pub use serde_db::{de::DeserializationError, ser::SerializationError};

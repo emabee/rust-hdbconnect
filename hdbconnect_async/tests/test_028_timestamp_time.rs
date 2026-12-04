@@ -1,8 +1,8 @@
+#![cfg(feature = "time")]
 extern crate serde;
 
 mod test_utils;
 
-// use chrono::{DateTime, NaiveDate, PrimitiveDateTime, Utc};
 use flexi_logger::LoggerHandle;
 use hdbconnect_async::{Connection, HdbResult, ToHana, TypeId, time::HanaPrimitiveDateTime};
 use log::{debug, info, trace};

@@ -2,9 +2,9 @@ extern crate serde;
 
 mod test_utils;
 
-use chrono::NaiveTime;
 use flexi_logger::LoggerHandle;
 use hdbconnect::{Connection, HdbResult};
+use jiff::civil::Time;
 use log::{debug, info, trace};
 
 #[test] // cargo test --test test_023_secondtime
@@ -23,20 +23,20 @@ pub fn test_023_secondtime() -> HdbResult<()> {
 // - during deserialization (result)
 #[allow(clippy::cognitive_complexity)]
 fn test_secondtime(_loghandle: &mut LoggerHandle, connection: &Connection) -> HdbResult<()> {
-    info!("verify that NaiveTime values match the expected string representation");
+    info!("verify that jiff::civil::Time values match the expected string representation");
 
     debug!("prepare the test data");
-    let naive_time_values: Vec<NaiveTime> = vec![
-        NaiveTime::from_hms_opt(0, 0, 0).unwrap(),
-        NaiveTime::from_hms_opt(1, 1, 1).unwrap(),
-        NaiveTime::from_hms_opt(2, 2, 2).unwrap(),
-        NaiveTime::from_hms_opt(3, 3, 3).unwrap(),
-        NaiveTime::from_hms_opt(23, 59, 59).unwrap(),
+    let naive_time_values: Vec<Time> = vec![
+        Time::new(0, 0, 0, 0).unwrap(),
+        Time::new(1, 1, 1, 0).unwrap(),
+        Time::new(2, 2, 2, 0).unwrap(),
+        Time::new(3, 3, 3, 0).unwrap(),
+        Time::new(23, 59, 59, 0).unwrap(),
     ];
     let string_values = ["00:00:00", "01:01:01", "02:02:02", "03:03:03", "23:59:59"];
     for i in 0..5 {
         assert_eq!(
-            naive_time_values[i].format("%H:%M:%S").to_string(),
+            naive_time_values[i].strftime("%H:%M:%S").to_string(),
             string_values[i]
         );
     }
@@ -70,11 +70,11 @@ fn test_secondtime(_loghandle: &mut LoggerHandle, connection: &Connection) -> Hd
     }
 
     {
-        info!("test the conversion DB -> NaiveTime");
+        info!("test the conversion DB -> jiff::civil::Time");
         let s = "select mytime from TEST_SECONDTIME order by number asc";
         let rs = connection.query(s)?;
         trace!("rs = {rs:?}");
-        let times: Vec<NaiveTime> = rs.try_into()?;
+        let times: Vec<Time> = rs.try_into()?;
         trace!("times = {times:?}");
         for (time, ntv) in times.iter().zip(naive_time_values.iter()) {
             debug!("{time}, {ntv}");
@@ -88,7 +88,7 @@ fn test_secondtime(_loghandle: &mut LoggerHandle, connection: &Connection) -> Hd
         trace!("dml is sent successfully, rows_affected = {rows_affected}");
         assert_eq!(rows_affected, 1);
 
-        let dates: Vec<NaiveTime> = connection
+        let dates: Vec<Time> = connection
             .query("select mytime from TEST_SECONDTIME where number = 77 or number = 13")?
             .try_into()?;
         trace!("query sent");
@@ -106,7 +106,7 @@ fn test_secondtime(_loghandle: &mut LoggerHandle, connection: &Connection) -> Hd
         trace!("rows_affected = {rows_affected}");
         assert_eq!(rows_affected, 1);
 
-        let date: Option<NaiveTime> = connection
+        let date: Option<Time> = connection
             .query("select mytime from TEST_SECONDTIME where number = 2350")?
             .try_into()?;
         trace!("query sent");
