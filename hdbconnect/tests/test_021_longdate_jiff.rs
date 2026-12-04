@@ -3,7 +3,7 @@ extern crate serde;
 mod test_utils;
 
 use flexi_logger::LoggerHandle;
-use hdbconnect::{Connection, HdbResult};
+use hdbconnect::{Connection, HdbResult, ToHana};
 use jiff::{
     civil::{Date, DateTime},
     tz::TimeZone,
@@ -45,7 +45,7 @@ fn test_longdate(_loghandle: &mut LoggerHandle, connection: &Connection) -> HdbR
     for i in 0..5 {
         assert_eq!(
             datetime_values[i]
-                .strftime("%Y-%m-%d %H:%M:%S.%f")
+                .strftime("%Y-%m-%d %H:%M:%S.%9f")
                 .to_string(),
             string_values[i]
         );
@@ -92,7 +92,7 @@ fn test_longdate(_loghandle: &mut LoggerHandle, connection: &Connection) -> HdbR
 
         // Enforce that UTC timestamps values are converted here in the client to the DB type:
         let typed_result: i32 = prep_stmt
-            .execute(&(utc2, utc3))?
+            .execute(&(utc2.to_hana(), utc3.to_hana()))?
             .into_result_set()?
             .try_into()?;
         assert_eq!(typed_result, 31_i32);

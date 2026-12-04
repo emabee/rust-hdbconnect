@@ -3,7 +3,7 @@ extern crate serde;
 mod test_utils;
 
 use flexi_logger::LoggerHandle;
-use hdbconnect_async::{Connection, HdbResult};
+use hdbconnect_async::{Connection, HdbResult, ToHana};
 use jiff::{
     civil::{Date, DateTime},
     tz::TimeZone,
@@ -90,7 +90,7 @@ async fn test_seconddate(_loghandle: &mut LoggerHandle, connection: &Connection)
         let utc2 = datetime_values[2].to_zoned_datetime(TimeZone::UTC).unwrap();
         let utc3 = datetime_values[3].to_zoned_datetime(TimeZone::UTC).unwrap();
         // Enforce that UTC timestamps values are converted here in the client to the DB type:
-        prep_stmt.add_batch(&(utc2, utc3))?;
+        prep_stmt.add_batch(&(utc2.to_hana(), utc3.to_hana()))?;
         let typed_result: i32 = prep_stmt
             .execute_batch()
             .await?
